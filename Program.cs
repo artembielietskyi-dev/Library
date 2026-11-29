@@ -37,7 +37,6 @@ namespace Library
 
                 switch (choice)
                 {
-                    case "3":
                     case "4":
                     case "5":
                     case "6":
@@ -54,6 +53,10 @@ namespace Library
                     case "2":
                         AddBook(ids, titles, authors, years, genreCodes, copies, issued,
                                 ref count, ref nextId, capacity);
+                        Pause();
+                        break;
+                    case "3":
+                        SearchMenu(ids, titles, authors, years, genreCodes, copies, issued, count);
                         Pause();
                         break;
                     case "10":
@@ -269,6 +272,64 @@ namespace Library
             }
 
             return total;
+        }
+        // Підменю пошуку: питає вид пошуку й викликає потрібний метод
+        static void SearchMenu(int[] ids, string[] titles, string[] authors, int[] years,
+                              int[] genreCodes, int[] copies, bool[] issued, int count)
+        {
+            Console.WriteLine("=== Пошук ===");
+            Console.WriteLine("1 — за частиною назви");
+            Console.WriteLine("0 — назад");
+            int choice = ReadInt("Ваш вибір", 0, 1);
+            Console.WriteLine();
+
+            switch (choice)
+            {
+                case 1:
+                    SearchByTitle(ids, titles, authors, years, genreCodes, copies, issued, count);
+                    break;
+            }
+        }
+
+        // Шукає книги, назва яких містить введений текст. Виводить усі збіги таблицею
+        // і їхню кількість.
+        static void SearchByTitle(int[] ids, string[] titles, string[] authors, int[] years,
+                                 int[] genreCodes, int[] copies, bool[] issued, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            string query = ReadText("Частина назви", 30);
+            int found = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (titles[i].Contains(query))
+                {
+                    if (found == 0)
+                    {
+                        Console.WriteLine();
+                        Console.WriteLine($"{"№",4} {"Назва",-32}{"Автор",-22}{"Рік",6}{"Жанр",6}{"Прим.",7}{"Видана",9}");
+                        Console.WriteLine(new string('-', 87));
+                    }
+
+                    string mark = issued[i] ? "так" : "ні";
+                    Console.WriteLine($"{ids[i],4} {titles[i],-32}{authors[i],-22}{years[i],6}{genreCodes[i],6}{copies[i],7}{mark,9}");
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine($"\nЗнайдено записів: {found}.");
+            }
         }
     }
 }
