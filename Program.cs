@@ -279,14 +279,18 @@ namespace Library
         {
             Console.WriteLine("=== Пошук ===");
             Console.WriteLine("1 — за частиною назви");
+            Console.WriteLine("2 — за діапазоном року видання");
             Console.WriteLine("0 — назад");
-            int choice = ReadInt("Ваш вибір", 0, 1);
+            int choice = ReadInt("Ваш вибір", 0, 2);
             Console.WriteLine();
 
             switch (choice)
             {
                 case 1:
                     SearchByTitle(ids, titles, authors, years, genreCodes, copies, issued, count);
+                    break;
+                case 2:
+                    SearchByYearRange(ids, titles, authors, years, genreCodes, copies, issued, count);
                     break;
             }
         }
@@ -325,6 +329,54 @@ namespace Library
             if (found == 0)
             {
                 Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine($"\nЗнайдено записів: {found}.");
+            }
+        }
+        // Шукає книги, рік видання яких потрапляє в діапазон [yearFrom; yearTo].
+        // Межі питаються в користувача; якщо нижня більша за верхню, пошук не виконується.
+        static void SearchByYearRange(int[] ids, string[] titles, string[] authors, int[] years,
+                                     int[] genreCodes, int[] copies, bool[] issued, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int yearFrom = ReadInt("Рік від", 1450, DateTime.Now.Year);
+            int yearTo = ReadInt("Рік до", 1450, DateTime.Now.Year);
+
+            if (yearFrom > yearTo)
+            {
+                Console.WriteLine("Помилка: нижня межа більша за верхню.");
+                return;
+            }
+
+            int found = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (years[i] >= yearFrom && years[i] <= yearTo)
+                {
+                    if (found == 0)
+                    {
+                        Console.WriteLine();
+                        Console.WriteLine($"{"№",4} {"Назва",-32}{"Автор",-22}{"Рік",6}{"Жанр",6}{"Прим.",7}{"Видана",9}");
+                        Console.WriteLine(new string('-', 87));
+                    }
+
+                    string mark = issued[i] ? "так" : "ні";
+                    Console.WriteLine($"{ids[i],4} {titles[i],-32}{authors[i],-22}{years[i],6}{genreCodes[i],6}{copies[i],7}{mark,9}");
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine($"У діапазоні {yearFrom}–{yearTo} нічого не знайдено.");
             }
             else
             {
