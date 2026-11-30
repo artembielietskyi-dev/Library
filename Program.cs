@@ -37,7 +37,6 @@ namespace Library
 
                 switch (choice)
                 {
-                    case "4":
                     case "5":
                     case "6":
                     case "7":
@@ -57,6 +56,10 @@ namespace Library
                         break;
                     case "3":
                         SearchMenu(ids, titles, authors, years, genreCodes, copies, issued, count);
+                        Pause();
+                        break;
+                    case "4":
+                        EditBook(ids, titles, authors, years, genreCodes, copies, issued, count);
                         Pause();
                         break;
                     case "10":
@@ -382,6 +385,126 @@ namespace Library
             {
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
             }
+        }
+        // Шукає книгу за інвентарним номером. Повертає індекс або -1, якщо такої немає.
+        static int FindIndexById(int[] ids, int count, int id)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (ids[i] == id)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        // Питає текст; порожній Enter лишає поточне значення
+        static string ReadTextKeep(string prompt, string current, int maxLength)
+        {
+            while (true)
+            {
+                Console.Write($"{prompt} [{current}]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (text.Length > maxLength)
+                {
+                    Console.WriteLine($"Помилка: не більше {maxLength} символів.");
+                    continue;
+                }
+                return text;
+            }
+        }
+
+        // Питає ціле число в межах [min; max]; порожній Enter лишає поточне значення
+        static int ReadIntKeep(string prompt, int current, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write($"{prompt} [{current}]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (!int.TryParse(text, out int value))
+                {
+                    Console.WriteLine("Помилка: потрібно ввести ціле число.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути від {min} до {max}.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        // Питає «так» або «ні»; порожній Enter лишає поточне значення
+        static bool ReadYesNoKeep(string prompt, bool current)
+        {
+            string shown = current ? "так" : "ні";
+
+            while (true)
+            {
+                Console.Write($"{prompt} (так/ні) [{shown}]: ");
+                string text = (Console.ReadLine() ?? "").Trim().ToLower();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (text == "так") return true;
+                if (text == "ні") return false;
+                Console.WriteLine("Помилка: введіть «так» або «ні».");
+            }
+        }
+
+        // Змінює книгу за номером. У підказках показано поточні значення,
+        // порожній Enter лишає поле без змін, інвентарний номер не редагується.
+        // Нові значення спершу збираються в змінні й лише потім пишуться в масиви.
+        static void EditBook(int[] ids, string[] titles, string[] authors, int[] years,
+                            int[] genreCodes, int[] copies, bool[] issued, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int id = ReadInt("Номер книги", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Книги №{id} немає.");
+                return;
+            }
+
+            Console.WriteLine($"Зміна книги №{id}. Порожній Enter лишає поле без змін.");
+
+            string title = ReadTextKeep("Назва", titles[index], 30);
+            string author = ReadTextKeep("Автор", authors[index], 20);
+            int year = ReadIntKeep("Рік видання", years[index], 1450, DateTime.Now.Year);
+            int genre = ReadIntKeep("Код жанру (1–8)", genreCodes[index], 1, 8);
+            int amount = ReadIntKeep("Кількість примірників", copies[index], 1, 100);
+            bool isIssued = ReadYesNoKeep("Чи видана зараз", issued[index]);
+
+            titles[index] = title;
+            authors[index] = author;
+            years[index] = year;
+            genreCodes[index] = genre;
+            copies[index] = amount;
+            issued[index] = isIssued;
+
+            Console.WriteLine($"Книгу №{id} змінено.");
         }
     }
 }
