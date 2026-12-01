@@ -37,7 +37,6 @@ namespace Library
 
                 switch (choice)
                 {
-                    case "5":
                     case "6":
                     case "7":
                     case "8":
@@ -60,6 +59,10 @@ namespace Library
                         break;
                     case "4":
                         EditBook(ids, titles, authors, years, genreCodes, copies, issued, count);
+                        Pause();
+                        break;
+                    case "5":
+                        DeleteBook(ids, titles, authors, years, genreCodes, copies, issued, ref count);
                         Pause();
                         break;
                     case "10":
@@ -505,6 +508,48 @@ namespace Library
             issued[index] = isIssued;
 
             Console.WriteLine($"Книгу №{id} змінено.");
+        }
+        // Видаляє книгу за номером. Усе, що стоїть після видаленої, зсувається на одну
+        // позицію вліво в усіх сімох масивах в одному циклі. 
+        static void DeleteBook(int[] ids, string[] titles, string[] authors, int[] years,
+                              int[] genreCodes, int[] copies, bool[] issued, ref int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int id = ReadInt("Номер книги", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Книги №{id} немає.");
+                return;
+            }
+
+            if (!ReadYesNo($"Видалити книгу №{id} ({titles[index]})"))
+            {
+                Console.WriteLine("Скасовано.");
+                return;
+            }
+
+            // До count - 1, бо на кожному кроці береться i + 1
+            for (int i = index; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                titles[i] = titles[i + 1];
+                authors[i] = authors[i + 1];
+                years[i] = years[i + 1];
+                genreCodes[i] = genreCodes[i + 1];
+                copies[i] = copies[i + 1];
+                issued[i] = issued[i + 1];
+            }
+
+            count--;
+
+            Console.WriteLine($"Книгу №{id} видалено. Лишилося записів: {count}.");
         }
     }
 }
