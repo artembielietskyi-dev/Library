@@ -37,7 +37,6 @@ namespace Library
 
                 switch (choice)
                 {
-                    case "6":
                     case "7":
                     case "8":
                     case "9":
@@ -63,6 +62,10 @@ namespace Library
                         break;
                     case "5":
                         DeleteBook(ids, titles, authors, years, genreCodes, copies, issued, ref count);
+                        Pause();
+                        break;
+                    case "6":
+                        ShowSummary(ids, copies, issued, count);
                         Pause();
                         break;
                     case "10":
@@ -550,6 +553,76 @@ namespace Library
             count--;
 
             Console.WriteLine($"Книгу №{id} видалено. Лишилося записів: {count}.");
+        }
+        // Один прохід по масивах: рахує всі підсумки й віддає їх через out.
+        // Для порожнього сховища повертає false, щоб не ділити на нуль.
+        static bool CalcSummary(int[] ids, int[] copies, bool[] issued, int count,
+                               out int total, out int issuedCount,
+                               out int maxCopies, out int maxId,
+                               out int minCopies, out int minId, out double average)
+        {
+            total = count;
+            issuedCount = 0;
+            maxCopies = 0;
+            maxId = 0;
+            minCopies = 0;
+            minId = 0;
+            average = 0;
+
+            if (count == 0)
+            {
+                return false;
+            }
+
+            // Максимум і мінімум беремо з першого запису, а не з нуля
+            maxCopies = copies[0];
+            maxId = ids[0];
+            minCopies = copies[0];
+            minId = ids[0];
+            int sum = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                sum += copies[i];
+
+                if (issued[i])
+                {
+                    issuedCount++;
+                }
+                if (copies[i] > maxCopies)
+                {
+                    maxCopies = copies[i];
+                    maxId = ids[i];
+                }
+                if (copies[i] < minCopies)
+                {
+                    minCopies = copies[i];
+                    minId = ids[i];
+                }
+            }
+
+            average = (double)sum / count;
+            return true;
+        }
+
+        // Виводить підсумки. Рахує CalcSummary, виводом займається цей метод.
+        static void ShowSummary(int[] ids, int[] copies, bool[] issued, int count)
+        {
+            if (!CalcSummary(ids, copies, issued, count,
+                             out int total, out int issuedCount,
+                             out int maxCopies, out int maxId,
+                             out int minCopies, out int minId, out double average))
+            {
+                Console.WriteLine("Сховище порожнє, підсумків немає.");
+                return;
+            }
+
+            Console.WriteLine("=== Зведена таблиця ===");
+            Console.WriteLine($"Записів: {total}.");
+            Console.WriteLine($"Виданих зараз: {issuedCount}.");
+            Console.WriteLine($"Найбільше примірників: {maxCopies} (книга №{maxId}).");
+            Console.WriteLine($"Найменше примірників: {minCopies} (книга №{minId}).");
+            Console.WriteLine($"Середня кількість примірників: {average:F2}.");
         }
     }
 }
