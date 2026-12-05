@@ -8,6 +8,13 @@ namespace Library
 {
     internal class Program
     {
+        // Довідник жанрів: паралельні масиви, як і для книг
+        const int CatCapacity = 20;
+        static int[] catIds = new int[CatCapacity];         // код жанру (призначає програма)
+        static string[] catNames = new string[CatCapacity]; // назва
+        static bool[] catActive = new bool[CatCapacity];    // чи активний
+        static int catCount = 0;   // скільки позицій у довіднику
+        static int nextCatId = 1;  // наступний код
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -21,7 +28,7 @@ namespace Library
             string[] titles = new string[capacity];   // назва
             string[] authors = new string[capacity];  // автор
             int[] years = new int[capacity];          // рік видання
-            int[] genreCodes = new int[capacity];     // код жанру (довідник буде пізніше)
+            int[] genreCodes = new int[capacity];     // код жанру з довідника
             int[] copies = new int[capacity];         // кількість примірників
             bool[] issued = new bool[capacity];       // чи видана зараз
 
@@ -69,8 +76,13 @@ namespace Library
                         Pause();
                         break;
                     case "10":
+                        FillDemoGenres();
                         FillDemoBooks(ids, titles, authors, years, genreCodes, copies, issued,
                                       ref count, ref nextId, capacity);
+                        Pause();
+                        break;
+                    case "11":
+                        GenreMenu();
                         Pause();
                         break;
                     case "0":
@@ -100,6 +112,7 @@ namespace Library
             Console.WriteLine("8 — завантажити з файлу");
             Console.WriteLine("9 — експорт у CSV");
             Console.WriteLine("10 — заповнити готовими записами");
+            Console.WriteLine("11 — довідник жанрів");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -623,6 +636,100 @@ namespace Library
             Console.WriteLine($"Найбільше примірників: {maxCopies} (книга №{maxId}).");
             Console.WriteLine($"Найменше примірників: {minCopies} (книга №{minId}).");
             Console.WriteLine($"Середня кількість примірників: {average:F2}.");
+        }
+        // Підменю довідника жанрів
+        static void GenreMenu()
+        {
+            Console.WriteLine("=== Довідник жанрів ===");
+            Console.WriteLine("1 — показати всі жанри");
+            Console.WriteLine("2 — додати жанр");
+            Console.WriteLine("0 — назад");
+            int choice = ReadInt("Ваш вибір", 0, 2);
+            Console.WriteLine();
+
+            switch (choice)
+            {
+                case 1:
+                    ListGenres();
+                    break;
+                case 2:
+                    AddGenre();
+                    break;
+            }
+        }
+
+        // Виводить усі позиції довідника з позначкою активності
+        static void ListGenres()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"Код",4} {"Назва",-22}{"Активний",9}");
+            Console.WriteLine(new string('-', 36));
+
+            for (int i = 0; i < catCount; i++)
+            {
+                string mark = catActive[i] ? "так" : "ні";
+                Console.WriteLine($"{catIds[i],4} {catNames[i],-22}{mark,9}");
+            }
+
+            Console.WriteLine($"\nПозицій: {catCount}.");
+        }
+
+        // Додає жанр у довідник. Назва має бути унікальною без урахування регістру.
+        static void AddGenre()
+        {
+            if (catCount == CatCapacity)
+            {
+                Console.WriteLine("Довідник заповнений.");
+                return;
+            }
+
+            string name = ReadText("Назва жанру", 20);
+
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catNames[i].ToLower() == name.ToLower())
+                {
+                    Console.WriteLine("Такий жанр уже є.");
+                    return;
+                }
+            }
+
+            catIds[catCount] = nextCatId;
+            catNames[catCount] = name;
+            catActive[catCount] = true;
+            catCount++;
+            nextCatId++;
+
+            Console.WriteLine($"Додано жанр №{catIds[catCount - 1]}: {name}.");
+        }
+
+        // Додає готові жанри для перевірки; працює лише на порожньому довіднику
+        static void FillDemoGenres()
+        {
+            if (catCount > 0)
+            {
+                Console.WriteLine("Довідник уже заповнений, готові жанри не додано.");
+                return;
+            }
+
+            string[] demoNames = { "Пригодницька проза", "Психологічна проза", "Драма",
+                                   "Поезія", "Фантастика", "Наукова література" };
+
+            for (int i = 0; i < demoNames.Length; i++)
+            {
+                catIds[catCount] = nextCatId;
+                catNames[catCount] = demoNames[i];
+                catActive[catCount] = true;
+                catCount++;
+                nextCatId++;
+            }
+
+            Console.WriteLine($"Додано готових жанрів: {demoNames.Length}.");
         }
     }
 }
