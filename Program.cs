@@ -643,8 +643,9 @@ namespace Library
             Console.WriteLine("=== Довідник жанрів ===");
             Console.WriteLine("1 — показати всі жанри");
             Console.WriteLine("2 — додати жанр");
+            Console.WriteLine("3 — вимкнути або увімкнути жанр");
             Console.WriteLine("0 — назад");
-            int choice = ReadInt("Ваш вибір", 0, 2);
+            int choice = ReadInt("Ваш вибір", 0, 3);
             Console.WriteLine();
 
             switch (choice)
@@ -654,6 +655,9 @@ namespace Library
                     break;
                 case 2:
                     AddGenre();
+                    break;
+                case 3:
+                    ToggleGenre();
                     break;
             }
         }
@@ -730,6 +734,70 @@ namespace Library
             }
 
             Console.WriteLine($"Додано готових жанрів: {demoNames.Length}.");
+        }
+        // Шукає жанр за кодом. Повертає позицію в довіднику або -1, якщо такого немає.
+        static int GenreIndex(int id)
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catIds[i] == id)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        // Перекладає код жанру в назву. Для невідомого коду повертає "(невідома)"
+        // замість падіння, бо код у книзі міг лишитися без жанру.
+        static string GenreName(int id)
+        {
+            int index = GenreIndex(id);
+
+            if (index == -1)
+            {
+                return "(невідома)";
+            }
+
+            return catNames[index];
+        }
+
+        // Вимикає активний жанр або вмикає вимкнений. Жанр не видаляється,
+        // щоб старі книги не втратили назву.
+        static void ToggleGenre()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник порожній.");
+                return;
+            }
+
+            int id = ReadInt("Код жанру", 1, int.MaxValue);
+            int index = GenreIndex(id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Жанру №{id} немає.");
+                return;
+            }
+
+            if (catActive[index])
+            {
+                if (!ReadYesNo($"Вимкнути жанр «{catNames[index]}»"))
+                {
+                    Console.WriteLine("Скасовано.");
+                    return;
+                }
+
+                catActive[index] = false;
+                Console.WriteLine($"Жанр «{catNames[index]}» вимкнено. Нові книги його не отримають.");
+            }
+            else
+            {
+                catActive[index] = true;
+                Console.WriteLine($"Жанр «{catNames[index]}» знову активний.");
+            }
         }
     }
 }
