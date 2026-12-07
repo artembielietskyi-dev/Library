@@ -15,6 +15,10 @@ namespace Library
         static bool[] catActive = new bool[CatCapacity];    // чи активний
         static int catCount = 0;   // скільки позицій у довіднику
         static int nextCatId = 1;  // наступний код
+        
+        // Стовпці зведеної таблиці: періоди видання книги
+        const int PeriodCount = 4;
+        static string[] periodNames = { "до 1900", "1900–1949", "1950–1999", "2000+" };
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -72,7 +76,7 @@ namespace Library
                         Pause();
                         break;
                     case "6":
-                        ShowSummary(ids, copies, issued, count);
+                        SummaryMenu(ids, years, genreCodes, copies, issued, count);
                         Pause();
                         break;
                     case "10":
@@ -253,17 +257,19 @@ namespace Library
             Console.WriteLine($"\nЗаписів: {count}.");
             Console.WriteLine($"Виданих зараз: {CountIssued(issued, count)}.");
         }
-        // Додає в кінець сховища кілька готових книг для перевірки програми.
+        // Додає в кінець сховища кілька готових книг для перевірки
         static void FillDemoBooks(int[] ids, string[] titles, string[] authors, int[] years,
                                  int[] genreCodes, int[] copies, bool[] issued,
                                  ref int count, ref int nextId, int capacity)
         {
-            string[] demoTitles = { "Тигролови", "Місто", "Лісова пісня", "Тіні забутих предків", "Захар Беркут", "Кобзар" };
-            string[] demoAuthors = { "Багряний І.", "Підмогильний В.", "Українка Л.", "Коцюбинський М.", "Франко І.", "Шевченко Т." };
-            int[] demoYears = { 1944, 1928, 1911, 1911, 1883, 1840 };
-            int[] demoGenres = { 1, 2, 3, 2, 1, 4 };
-            int[] demoCopies = { 3, 2, 5, 4, 2, 6 };
-            bool[] demoIssued = { true, false, true, false, true, false };
+            string[] demoTitles = { "Тигролови", "Місто", "Лісова пісня", "Тіні забутих предків",
+                                    "Захар Беркут", "Кобзар", "Маруся Чурай", "Собор", "Інтернат" };
+            string[] demoAuthors = { "Багряний І.", "Підмогильний В.", "Українка Л.", "Коцюбинський М.",
+                                     "Франко І.", "Шевченко Т.", "Костенко Л.", "Гончар О.", "Жадан С." };
+            int[] demoYears = { 1944, 1928, 1911, 1911, 1883, 1840, 1979, 1968, 2017 };
+            int[] demoGenres = { 1, 2, 3, 2, 1, 4, 4, 2, 2 };
+            int[] demoCopies = { 3, 2, 5, 4, 2, 6, 3, 4, 5 };
+            bool[] demoIssued = { true, false, true, false, true, false, false, true, false };
 
             if (count + demoTitles.Length > capacity)
             {
@@ -882,6 +888,101 @@ namespace Library
 
                 return code;
             }
+        }
+        // Підменю пункту 6: зведена таблиця або підсумки
+        static void SummaryMenu(int[] ids, int[] years, int[] genreCodes,
+                               int[] copies, bool[] issued, int count)
+        {
+            Console.WriteLine("=== Зведення ===");
+            Console.WriteLine("1 — таблиця за жанрами й періодами видання");
+            Console.WriteLine("2 — підсумки по книгах");
+            Console.WriteLine("0 — назад");
+            int choice = ReadInt("Ваш вибір", 0, 2);
+            Console.WriteLine();
+
+            switch (choice)
+            {
+                case 1:
+                    ShowGrid(years, genreCodes, count);
+                    break;
+                case 2:
+                    ShowSummary(ids, copies, issued, count);
+                    break;
+            }
+        }
+
+        // Номер стовпця за роком видання (0–3)
+        static int PeriodIndex(int year)
+        {
+            if (year < 1900) return 0;
+            if (year < 1950) return 1;
+            if (year < 2000) return 2;
+            return 3;
+        }
+
+        // Рахує сітку: рядки — жанри довідника, стовпці — періоди, у комірці кількість книг
+        static int[,] BuildGrid(int[] years, int[] genreCodes, int count)
+        {
+            int[,] grid = new int[catCount, PeriodCount];
+
+            for (int k = 0; k < count; k++)
+            {
+                int row = GenreIndex(genreCodes[k]);
+                int col = PeriodIndex(years[k]);
+
+                if (row >= 0)
+                {
+                    grid[row, col]++;
+                }
+            }
+
+            return grid;
+        }
+
+        // Виводить сітку: зовнішній цикл по рядках, внутрішній по стовпцях
+        static void PrintGrid(int[,] grid)
+        {
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+
+            Console.Write($"{"Жанр",-22}");
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($"{periodNames[j],11}");
+            }
+            Console.WriteLine();
+            Console.WriteLine(new string('-', 22 + cols * 11));
+
+            for (int i = 0; i < rows; i++)
+            {
+                Console.Write($"{catNames[i],-22}");
+                for (int j = 0; j < cols; j++)
+                {
+                    Console.Write($"{grid[i, j],11}");
+                }
+                Console.WriteLine();
+            }
+        }
+
+        // Будує й виводить зведену таблицю
+        static void ShowGrid(int[] years, int[] genreCodes, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів немає, зведену таблицю не побудовано.");
+                return;
+            }
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник порожній, зведену таблицю не побудовано.");
+                return;
+            }
+
+            int[,] grid = BuildGrid(years, genreCodes, count);
+
+            Console.WriteLine("Кількість книг за жанрами й періодами видання:");
+            Console.WriteLine();
+            PrintGrid(grid);
         }
     }
 }
