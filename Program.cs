@@ -181,9 +181,7 @@ namespace Library
                 Console.WriteLine("Помилка: введіть «так» або «ні».");
             }
         }
-        // Додає книгу в кінець сховища. Спершу перевіряє, чи є місце, потім збирає
-        // всі поля в локальні змінні й лише після цього записує їх у масиви.
-        // Масиви передаються без ref (вони посилальні), лічильники count і nextId — з ref
+        // Додає книгу: спершу збирає поля в змінні, потім пише їх у масиви
         static void AddBook(int[] ids, string[] titles, string[] authors, int[] years,
                            int[] genreCodes, int[] copies, bool[] issued,
                            ref int count, ref int nextId, int capacity)
@@ -194,10 +192,16 @@ namespace Library
                 return;
             }
 
+            if (CountActiveGenres() == 0)
+            {
+                Console.WriteLine("У довіднику немає активних жанрів. Спершу додайте жанр (пункт 11).");
+                return;
+            }
+
             string title = ReadText("Назва", 30);
             string author = ReadText("Автор", 20);
             int year = ReadInt("Рік видання", 1450, DateTime.Now.Year);
-            int genre = ReadInt("Код жанру (1–8)", 1, 8);
+            int genre = ReadGenre();
             int amount = ReadInt("Кількість примірників", 1, 100);
             bool isIssued = ReadYesNo("Чи видана зараз");
 
@@ -214,8 +218,22 @@ namespace Library
 
             Console.WriteLine($"Додано книгу №{ids[count - 1]}.");
         }
-        // Виводить усі книги таблицею. Перебирає перші count комірок, а не весь масив
-        // усе приходить параметрами
+        // Шапка таблиці книг
+        static void PrintBookHeader()
+        {
+            Console.WriteLine($"{"№",4} {"Назва",-32}{"Автор",-22}{"Рік",6} {"Жанр",-20}{"Прим.",7}{"Видана",9}");
+            Console.WriteLine(new string('-', 102));
+        }
+
+        // Один рядок таблиці: замість коду жанру виводиться назва
+        static void PrintBookRow(int[] ids, string[] titles, string[] authors, int[] years,
+                                int[] genreCodes, int[] copies, bool[] issued, int i)
+        {
+            string mark = issued[i] ? "так" : "ні";
+            Console.WriteLine($"{ids[i],4} {titles[i],-32}{authors[i],-22}{years[i],6} {GenreName(genreCodes[i]),-20}{copies[i],7}{mark,9}");
+        }
+
+        // Виводить усі книги таблицею (перші count комірок)
         static void PrintBooks(int[] ids, string[] titles, string[] authors, int[] years,
                               int[] genreCodes, int[] copies, bool[] issued, int count)
         {
@@ -225,21 +243,11 @@ namespace Library
                 return;
             }
 
-            string h1 = "№";
-            string h2 = "Назва";
-            string h3 = "Автор";
-            string h4 = "Рік";
-            string h5 = "Жанр";
-            string h6 = "Прим.";
-            string h7 = "Видана";
-
-            Console.WriteLine($"{h1,4} {h2,-32}{h3,-22}{h4,6}{h5,6}{h6,7}{h7,9}");
-            Console.WriteLine(new string('-', 87));
+            PrintBookHeader();
 
             for (int i = 0; i < count; i++)
             {
-                string mark = issued[i] ? "так" : "ні";
-                Console.WriteLine($"{ids[i],4} {titles[i],-32}{authors[i],-22}{years[i],6}{genreCodes[i],6}{copies[i],7}{mark,9}");
+                PrintBookRow(ids, titles, authors, years, genreCodes, copies, issued, i);
             }
 
             Console.WriteLine($"\nЗаписів: {count}.");
@@ -317,8 +325,7 @@ namespace Library
             }
         }
 
-        // Шукає книги, назва яких містить введений текст. Виводить усі збіги таблицею
-        // і їхню кількість.
+        // Шукає книги за частиною назви; регістр поки враховується
         static void SearchByTitle(int[] ids, string[] titles, string[] authors, int[] years,
                                  int[] genreCodes, int[] copies, bool[] issued, int count)
         {
@@ -338,12 +345,10 @@ namespace Library
                     if (found == 0)
                     {
                         Console.WriteLine();
-                        Console.WriteLine($"{"№",4} {"Назва",-32}{"Автор",-22}{"Рік",6}{"Жанр",6}{"Прим.",7}{"Видана",9}");
-                        Console.WriteLine(new string('-', 87));
+                        PrintBookHeader();
                     }
 
-                    string mark = issued[i] ? "так" : "ні";
-                    Console.WriteLine($"{ids[i],4} {titles[i],-32}{authors[i],-22}{years[i],6}{genreCodes[i],6}{copies[i],7}{mark,9}");
+                    PrintBookRow(ids, titles, authors, years, genreCodes, copies, issued, i);
                     found++;
                 }
             }
@@ -357,8 +362,8 @@ namespace Library
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
             }
         }
-        // Шукає книги, рік видання яких потрапляє в діапазон [yearFrom; yearTo].
-        // Межі питаються в користувача; якщо нижня більша за верхню, пошук не виконується.
+
+        // Шукає книги за діапазоном років; нижня межа не має бути більшою за верхню
         static void SearchByYearRange(int[] ids, string[] titles, string[] authors, int[] years,
                                      int[] genreCodes, int[] copies, bool[] issued, int count)
         {
@@ -386,12 +391,10 @@ namespace Library
                     if (found == 0)
                     {
                         Console.WriteLine();
-                        Console.WriteLine($"{"№",4} {"Назва",-32}{"Автор",-22}{"Рік",6}{"Жанр",6}{"Прим.",7}{"Видана",9}");
-                        Console.WriteLine(new string('-', 87));
+                        PrintBookHeader();
                     }
 
-                    string mark = issued[i] ? "так" : "ні";
-                    Console.WriteLine($"{ids[i],4} {titles[i],-32}{authors[i],-22}{years[i],6}{genreCodes[i],6}{copies[i],7}{mark,9}");
+                    PrintBookRow(ids, titles, authors, years, genreCodes, copies, issued, i);
                     found++;
                 }
             }
@@ -512,7 +515,7 @@ namespace Library
             string title = ReadTextKeep("Назва", titles[index], 30);
             string author = ReadTextKeep("Автор", authors[index], 20);
             int year = ReadIntKeep("Рік видання", years[index], 1450, DateTime.Now.Year);
-            int genre = ReadIntKeep("Код жанру (1–8)", genreCodes[index], 1, 8);
+            int genre = ReadGenreKeep(genreCodes[index]);
             int amount = ReadIntKeep("Кількість примірників", copies[index], 1, 100);
             bool isIssued = ReadYesNoKeep("Чи видана зараз", issued[index]);
 
@@ -797,6 +800,87 @@ namespace Library
             {
                 catActive[index] = true;
                 Console.WriteLine($"Жанр «{catNames[index]}» знову активний.");
+            }
+        }
+        // Скільки жанрів зараз активні
+        static int CountActiveGenres()
+        {
+            int total = 0;
+
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i])
+                {
+                    total++;
+                }
+            }
+
+            return total;
+        }
+
+        // Перелік активних жанрів: код і назва
+        static void ShowActiveGenres()
+        {
+            Console.WriteLine("Доступні жанри:");
+
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i])
+                {
+                    Console.WriteLine($"  {catIds[i]} — {catNames[i]}");
+                }
+            }
+        }
+
+        // Питає код, доки не отримає існуючий активний жанр
+        static int ReadGenre()
+        {
+            ShowActiveGenres();
+
+            while (true)
+            {
+                int code = ReadInt("Код жанру", 1, int.MaxValue);
+                int index = GenreIndex(code);
+
+                if (index == -1 || !catActive[index])
+                {
+                    Console.WriteLine("Помилка: такого активного жанру немає.");
+                    continue;
+                }
+
+                return code;
+            }
+        }
+
+        // Те саме для зміни: порожній Enter лишає поточний жанр
+        static int ReadGenreKeep(int current)
+        {
+            ShowActiveGenres();
+
+            while (true)
+            {
+                Console.Write($"Жанр [{GenreName(current)}]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (!int.TryParse(text, out int code))
+                {
+                    Console.WriteLine("Помилка: потрібно ввести ціле число.");
+                    continue;
+                }
+
+                int index = GenreIndex(code);
+
+                if (index == -1 || !catActive[index])
+                {
+                    Console.WriteLine("Помилка: такого активного жанру немає.");
+                    continue;
+                }
+
+                return code;
             }
         }
     }
