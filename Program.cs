@@ -903,7 +903,7 @@ namespace Library
             switch (choice)
             {
                 case 1:
-                    ShowGrid(years, genreCodes, count);
+                    ShowGrid(years, genreCodes, copies, count);
                     break;
                 case 2:
                     ShowSummary(ids, copies, issued, count);
@@ -920,8 +920,9 @@ namespace Library
             return 3;
         }
 
-        // Рахує сітку: рядки — жанри довідника, стовпці — періоди, у комірці кількість книг
-        static int[,] BuildGrid(int[] years, int[] genreCodes, int count)
+        // Рахує сітку: рядки — жанри, стовпці — періоди.
+        // mode 1 — кількість книг, mode 2 — сума примірників
+        static int[,] BuildGrid(int[] years, int[] genreCodes, int[] copies, int count, int mode)
         {
             int[,] grid = new int[catCount, PeriodCount];
 
@@ -932,40 +933,66 @@ namespace Library
 
                 if (row >= 0)
                 {
-                    grid[row, col]++;
+                    if (mode == 1)
+                    {
+                        grid[row, col]++;
+                    }
+                    else
+                    {
+                        grid[row, col] += copies[k];
+                    }
                 }
             }
 
             return grid;
         }
 
-        // Виводить сітку: зовнішній цикл по рядках, внутрішній по стовпцях
+        // Виводить сітку з підсумками по краях і перевіркою сум
         static void PrintGrid(int[,] grid)
         {
             int rows = grid.GetLength(0);
             int cols = grid.GetLength(1);
+            int[] colTotals = new int[cols];
+            int grandTotal = 0;
 
             Console.Write($"{"Жанр",-22}");
             for (int j = 0; j < cols; j++)
             {
                 Console.Write($"{periodNames[j],11}");
             }
-            Console.WriteLine();
-            Console.WriteLine(new string('-', 22 + cols * 11));
+            Console.WriteLine($"{"Разом",11}");
+            Console.WriteLine(new string('-', 22 + (cols + 1) * 11));
 
             for (int i = 0; i < rows; i++)
             {
+                int rowTotal = 0; // свій для кожного рядка
+
                 Console.Write($"{catNames[i],-22}");
                 for (int j = 0; j < cols; j++)
                 {
                     Console.Write($"{grid[i, j],11}");
+                    rowTotal += grid[i, j];
+                    colTotals[j] += grid[i, j];
                 }
-                Console.WriteLine();
+                Console.WriteLine($"{rowTotal,11}");
+                grandTotal += rowTotal;
             }
+
+            Console.Write($"{"Разом",-22}");
+            int sumCols = 0;
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($"{colTotals[j],11}");
+                sumCols += colTotals[j];
+            }
+            Console.WriteLine($"{grandTotal,11}");
+
+            string verdict = grandTotal == sumCols ? "збіглися" : "НЕ збіглися";
+            Console.WriteLine($"\nПеревірка: сума по рядках {grandTotal}, сума по стовпцях {sumCols} — {verdict}.");
         }
 
-        // Будує й виводить зведену таблицю
-        static void ShowGrid(int[] years, int[] genreCodes, int count)
+        // Питає режим, будує й виводить зведену таблицю
+        static void ShowGrid(int[] years, int[] genreCodes, int[] copies, int count)
         {
             if (count == 0)
             {
@@ -978,9 +1005,18 @@ namespace Library
                 return;
             }
 
-            int[,] grid = BuildGrid(years, genreCodes, count);
+            int mode = ReadInt("Режим (1 — кількість книг, 2 — сума примірників)", 1, 2);
+            int[,] grid = BuildGrid(years, genreCodes, copies, count, mode);
 
-            Console.WriteLine("Кількість книг за жанрами й періодами видання:");
+            Console.WriteLine();
+            if (mode == 1)
+            {
+                Console.WriteLine("Кількість книг за жанрами й періодами видання:");
+            }
+            else
+            {
+                Console.WriteLine("Сума примірників за жанрами й періодами видання:");
+            }
             Console.WriteLine();
             PrintGrid(grid);
         }
