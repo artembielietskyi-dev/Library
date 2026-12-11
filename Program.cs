@@ -156,7 +156,7 @@ namespace Library
             while (true)
             {
                 Console.Write($"{prompt}: ");
-                string text = (Console.ReadLine() ?? "").Trim();
+                string text = Normalize(Console.ReadLine());
 
                 if (text.Length == 0)
                 {
@@ -184,6 +184,20 @@ namespace Library
                 if (text == "ні") return false;
                 Console.WriteLine("Помилка: введіть «так» або «ні».");
             }
+        }
+        // Прибирає пробіли по краях і стискає подвійні пробіли всередині
+        static string Normalize(string input)
+        {
+            if (input == null) return "";
+
+            string result = input.Trim();
+
+            while (result.Contains("  "))
+            {
+                result = result.Replace("  ", " ");
+            }
+
+            return result;
         }
         // Додає книгу: спершу збирає поля в змінні, потім пише їх у масиви
         static void AddBook(int[] ids, string[] titles, string[] authors, int[] years,
@@ -434,7 +448,7 @@ namespace Library
             while (true)
             {
                 Console.Write($"{prompt} [{current}]: ");
-                string text = (Console.ReadLine() ?? "").Trim();
+                string text = Normalize(Console.ReadLine());
 
                 if (text.Length == 0)
                 {
