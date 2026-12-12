@@ -345,7 +345,7 @@ namespace Library
             }
         }
 
-        // Шукає книги за частиною назви; регістр поки враховується
+        // Шукає книги за частиною назви без урахування регістру
         static void SearchByTitle(int[] ids, string[] titles, string[] authors, int[] years,
                                  int[] genreCodes, int[] copies, bool[] issued, int count)
         {
@@ -360,7 +360,8 @@ namespace Library
 
             for (int i = 0; i < count; i++)
             {
-                if (titles[i].Contains(query))
+                // IndexOf повертає позицію збігу або -1, якщо його немає
+                if (titles[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     if (found == 0)
                     {
