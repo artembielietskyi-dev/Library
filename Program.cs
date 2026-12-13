@@ -216,7 +216,7 @@ namespace Library
                 return;
             }
 
-            string title = ReadText("Назва", 30);
+            string title = ReadText("Назва", 60);
             string author = ReadText("Автор", 20);
             int year = ReadInt("Рік видання", 1450, DateTime.Now.Year);
             int genre = ReadGenre();
@@ -236,6 +236,14 @@ namespace Library
 
             Console.WriteLine($"Додано книгу №{ids[count - 1]}.");
         }
+        // Обрізає довге значення з «…», коротке доповнює пробілами до потрібної ширини
+        static string Fit(string value, int width)
+        {
+            if (value.Length <= width) return value.PadRight(width);
+
+            return value.Substring(0, width - 1) + "…";
+        }
+        
         // Шапка таблиці книг
         static void PrintBookHeader()
         {
@@ -243,12 +251,12 @@ namespace Library
             Console.WriteLine(new string('-', 102));
         }
 
-        // Один рядок таблиці: замість коду жанру виводиться назва
+        // Один рядок таблиці: назва жанру замість коду, довгі значення обрізаються
         static void PrintBookRow(int[] ids, string[] titles, string[] authors, int[] years,
                                 int[] genreCodes, int[] copies, bool[] issued, int i)
         {
             string mark = issued[i] ? "так" : "ні";
-            Console.WriteLine($"{ids[i],4} {titles[i],-32}{authors[i],-22}{years[i],6} {GenreName(genreCodes[i]),-20}{copies[i],7}{mark,9}");
+            Console.WriteLine($"{ids[i],4} {Fit(titles[i], 31)} {Fit(authors[i], 21)} {years[i],6} {Fit(GenreName(genreCodes[i]), 20)}{copies[i],7}{mark,9}");
         }
 
         // Виводить усі книги таблицею (перші count комірок)
@@ -533,7 +541,7 @@ namespace Library
 
             Console.WriteLine($"Зміна книги №{id}. Порожній Enter лишає поле без змін.");
 
-            string title = ReadTextKeep("Назва", titles[index], 30);
+            string title = ReadTextKeep("Назва", titles[index], 60);
             string author = ReadTextKeep("Автор", authors[index], 20);
             int year = ReadIntKeep("Рік видання", years[index], 1450, DateTime.Now.Year);
             int genre = ReadGenreKeep(genreCodes[index]);
