@@ -150,6 +150,7 @@ namespace Library
                 return value;
             }
         }
+        
         // Питає непорожній текст не довший за maxLength, доки не отримає прийнятний
         static string ReadText(string prompt, int maxLength)
         {
@@ -185,6 +186,7 @@ namespace Library
                 Console.WriteLine("Помилка: введіть «так» або «ні».");
             }
         }
+        
         // Прибирає пробіли по краях і стискає подвійні пробіли всередині
         static string Normalize(string input)
         {
@@ -199,6 +201,66 @@ namespace Library
 
             return result;
         }
+
+        // Перевіряє текст за змістом: літери, пробіли, дефіс, апостроф (і крапка для ініціалів),
+        // щонайменше дві літери
+        static bool LooksLikeName(string value, bool allowDot)
+        {
+            int letters = 0;
+
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+
+                if (char.IsLetter(c))
+                {
+                    letters++;
+                }
+                else if (c != ' ' && c != '-' && c != '\'' && c != '’' && !(allowDot && c == '.'))
+                {
+                    return false;
+                }
+            }
+
+            return letters >= 2;
+        }
+
+        // Питає текст, доки він не пройде перевірку за змістом
+        static string ReadName(string prompt, int maxLength, bool allowDot)
+        {
+            while (true)
+            {
+                string text = ReadText(prompt, maxLength);
+
+                if (LooksLikeName(text, allowDot))
+                {
+                    return text;
+                }
+
+                string allowed = allowDot ? "літери, пробіли, дефіс, апостроф і крапка"
+                                          : "літери, пробіли, дефіс і апостроф";
+                Console.WriteLine($"Помилка: допустимі лише {allowed}, щонайменше дві літери.");
+            }
+        }
+
+        // Те саме для зміни запису: порожній Enter лишає поточне значення
+        static string ReadNameKeep(string prompt, string current, int maxLength, bool allowDot)
+        {
+            while (true)
+            {
+                string text = ReadTextKeep(prompt, current, maxLength);
+
+                if (text == current || LooksLikeName(text, allowDot))
+                {
+                    return text;
+                }
+
+                string allowed = allowDot ? "літери, пробіли, дефіс, апостроф і крапка"
+                                          : "літери, пробіли, дефіс і апостроф";
+                Console.WriteLine($"Помилка: допустимі лише {allowed}, щонайменше дві літери.");
+            }
+        }
+
         // Додає книгу: спершу збирає поля в змінні, потім пише їх у масиви
         static void AddBook(int[] ids, string[] titles, string[] authors, int[] years,
                            int[] genreCodes, int[] copies, bool[] issued,
@@ -217,7 +279,7 @@ namespace Library
             }
 
             string title = ReadText("Назва", 60);
-            string author = ReadText("Автор", 20);
+            string author = ReadName("Автор", 20, true);
             int year = ReadInt("Рік видання", 1450, DateTime.Now.Year);
             int genre = ReadGenre();
             int amount = ReadInt("Кількість примірників", 1, 100);
@@ -542,7 +604,7 @@ namespace Library
             Console.WriteLine($"Зміна книги №{id}. Порожній Enter лишає поле без змін.");
 
             string title = ReadTextKeep("Назва", titles[index], 60);
-            string author = ReadTextKeep("Автор", authors[index], 20);
+            string author = ReadNameKeep("Автор", authors[index], 20, true);
             int year = ReadIntKeep("Рік видання", years[index], 1450, DateTime.Now.Year);
             int genre = ReadGenreKeep(genreCodes[index]);
             int amount = ReadIntKeep("Кількість примірників", copies[index], 1, 100);
@@ -724,7 +786,7 @@ namespace Library
                 return;
             }
 
-            string name = ReadText("Назва жанру", 20);
+            string name = ReadName("Назва жанру", 20, false);
 
             for (int i = 0; i < catCount; i++)
             {
