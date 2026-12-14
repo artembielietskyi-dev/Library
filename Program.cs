@@ -19,11 +19,24 @@ namespace Library
         // Стовпці зведеної таблиці: періоди видання книги
         const int PeriodCount = 4;
         static string[] periodNames = { "до 1900", "1900–1949", "1950–1999", "2000+" };
+
+        // Користувачі: третя сутність застосунку
+        const int UserCapacity = 20;
+        static int[] userIds = new int[UserCapacity];
+        static string[] logins = new string[UserCapacity];
+        static int[] hashes = new int[UserCapacity];          // відбиток пароля, не сам пароль
+        static string[] fullNames = new string[UserCapacity];
+        static string[] roles = new string[UserCapacity];     // "користувач" або "адміністратор"
+        static bool[] userActive = new bool[UserCapacity];
+        static int userCount = 0;
+        static int nextUserId = 1;
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
-
+            
+            EnsureFirstAdmin();
+            
             // Сховище книг: по масиву на кожне поле, усі однакової довжини.
             // Книга номер i — це значення з індексом i в кожному масиві.
             const int capacity = 100;
@@ -89,6 +102,10 @@ namespace Library
                         GenreMenu();
                         Pause();
                         break;
+                    case "12":
+                        RunCharStats();
+                        Pause();
+                        break;
                     case "0":
                         running = false;
                         break;
@@ -117,6 +134,7 @@ namespace Library
             Console.WriteLine("9 — експорт у CSV");
             Console.WriteLine("10 — заповнити готовими записами");
             Console.WriteLine("11 — довідник жанрів");
+            Console.WriteLine("12 — дослід кодів символів");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -260,7 +278,7 @@ namespace Library
                 Console.WriteLine($"Помилка: допустимі лише {allowed}, щонайменше дві літери.");
             }
         }
-
+        
         // Додає книгу: спершу збирає поля в змінні, потім пише їх у масиви
         static void AddBook(int[] ids, string[] titles, string[] authors, int[] years,
                            int[] genreCodes, int[] copies, bool[] issued,
@@ -1199,6 +1217,64 @@ namespace Library
             }
             Console.WriteLine();
             PrintGrid(grid);
+        }
+        
+        // Рахує число-відбиток пароля. Сам пароль ніде не зберігається.
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+
+            for (int i = 0; i < password.Length; i++)
+            {
+                hash = hash * 31 + (int)password[i];
+            }
+
+            return hash;
+        }
+
+        // Якщо сховище користувачів порожнє, створює першого адміністратора
+        static void EnsureFirstAdmin()
+        {
+            if (userCount > 0) return;
+
+            userIds[userCount] = nextUserId;
+            logins[userCount] = "admin";
+            hashes[userCount] = PasswordHash("admin123");
+            fullNames[userCount] = "Адміністратор системи";
+            roles[userCount] = "адміністратор";
+            userActive[userCount] = true;
+
+            userCount++;
+            nextUserId++;
+
+            Console.WriteLine("Створено першого адміністратора: логін admin, пароль admin123.");
+        }
+
+        // Для кожного символу рядка виводить його код і розмір у байтах (UTF-8)
+        static void CharStats(string text)
+        {
+            Console.WriteLine($"{"Символ",8}{"Код",8}{"Байтів",9}");
+            Console.WriteLine(new string('-', 25));
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                int code = (int)c;
+                int bytes = Encoding.UTF8.GetByteCount(c.ToString());
+                Console.WriteLine($"{c,8}{code,8}{bytes,9}");
+            }
+
+            Console.WriteLine();
+            Console.WriteLine($"Символів: {text.Length}.");
+            Console.WriteLine($"Байтів у UTF-8: {Encoding.UTF8.GetByteCount(text)}.");
+        }
+
+        // Пункт меню: питає рядок і виводить дослід
+        static void RunCharStats()
+        {
+            string text = ReadText("Текст для дослідження", 60);
+            Console.WriteLine();
+            CharStats(text);
         }
     }
 }
