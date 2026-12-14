@@ -298,6 +298,7 @@ namespace Library
 
             Console.WriteLine($"Додано книгу №{ids[count - 1]}.");
         }
+        
         // Обрізає довге значення з «…», коротке доповнює пробілами до потрібної ширини
         static string Fit(string value, int width)
         {
@@ -305,20 +306,27 @@ namespace Library
 
             return value.Substring(0, width - 1) + "…";
         }
-        
-        // Шапка таблиці книг
-        static void PrintBookHeader()
+
+        // Шапка таблиці книг; extra додає хвіст (наприклад, стовпець «Збіг у»)
+        static void PrintBookHeader(string extra = "")
         {
-            Console.WriteLine($"{"№",4} {"Назва",-32}{"Автор",-22}{"Рік",6} {"Жанр",-20}{"Прим.",7}{"Видана",9}");
-            Console.WriteLine(new string('-', 102));
+            Console.WriteLine($"{"№",4} {"Назва",-32}{"Автор",-22}{"Рік",6} {"Жанр",-20}{"Прим.",7}{"Видана",9}{extra}");
+            Console.WriteLine(new string('-', 102 + extra.Length));
         }
 
-        // Один рядок таблиці: назва жанру замість коду, довгі значення обрізаються
+        // Текст одного рядка таблиці: назва жанру замість коду, довгі значення обрізаються
+        static string BookRowText(int[] ids, string[] titles, string[] authors, int[] years,
+                                 int[] genreCodes, int[] copies, bool[] issued, int i)
+        {
+            string mark = issued[i] ? "так" : "ні";
+            return $"{ids[i],4} {Fit(titles[i], 31)} {Fit(authors[i], 21)} {years[i],6} {Fit(GenreName(genreCodes[i]), 20)}{copies[i],7}{mark,9}";
+        }
+
+        // Виводить один рядок таблиці
         static void PrintBookRow(int[] ids, string[] titles, string[] authors, int[] years,
                                 int[] genreCodes, int[] copies, bool[] issued, int i)
         {
-            string mark = issued[i] ? "так" : "ні";
-            Console.WriteLine($"{ids[i],4} {Fit(titles[i], 31)} {Fit(authors[i], 21)} {years[i],6} {Fit(GenreName(genreCodes[i]), 20)}{copies[i],7}{mark,9}");
+            Console.WriteLine(BookRowText(ids, titles, authors, years, genreCodes, copies, issued, i));
         }
 
         // Виводить усі книги таблицею (перші count комірок)
@@ -341,6 +349,7 @@ namespace Library
             Console.WriteLine($"\nЗаписів: {count}.");
             Console.WriteLine($"Виданих зараз: {CountIssued(issued, count)}.");
         }
+        
         // Додає в кінець сховища кілька готових книг для перевірки
         static void FillDemoBooks(int[] ids, string[] titles, string[] authors, int[] years,
                                  int[] genreCodes, int[] copies, bool[] issued,
@@ -377,6 +386,7 @@ namespace Library
 
             Console.WriteLine($"Додано готових записів: {demoTitles.Length}. Записів у списку: {count}.");
         }
+        
         // Рахує, скільки книг зараз видано. Нічого не виводить, а повертає число.
         // Якщо сховище порожнє (count = 0), цикл не виконується і результат 0.
         static int CountIssued(bool[] issued, int count)
@@ -393,6 +403,7 @@ namespace Library
 
             return total;
         }
+
         // Підменю пошуку: питає вид пошуку й викликає потрібний метод
         static void SearchMenu(int[] ids, string[] titles, string[] authors, int[] years,
                               int[] genreCodes, int[] copies, bool[] issued, int count)
@@ -400,8 +411,9 @@ namespace Library
             Console.WriteLine("=== Пошук ===");
             Console.WriteLine("1 — за частиною назви");
             Console.WriteLine("2 — за діапазоном року видання");
+            Console.WriteLine("3 — по всіх текстових полях");
             Console.WriteLine("0 — назад");
-            int choice = ReadInt("Ваш вибір", 0, 2);
+            int choice = ReadInt("Ваш вибір", 0, 3);
             Console.WriteLine();
 
             switch (choice)
@@ -411,6 +423,9 @@ namespace Library
                     break;
                 case 2:
                     SearchByYearRange(ids, titles, authors, years, genreCodes, copies, issued, count);
+                    break;
+                case 3:
+                    SearchAnyField(ids, titles, authors, years, genreCodes, copies, issued, count);
                     break;
             }
         }
@@ -499,6 +514,81 @@ namespace Library
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
             }
         }
+        
+        // Чи збігається значення із запитом без урахування регістру.
+        // mode 1 — будь-де в рядку, mode 2 — лише з початку значення
+        static bool Matches(string value, string query, int mode)
+        {
+            if (mode == 1)
+            {
+                return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+
+            return value.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Додає назву поля до переліку через кому
+        static string AddField(string list, string field)
+        {
+            if (list.Length == 0) return field;
+
+            return list + ", " + field;
+        }
+
+        // Шукає один запит у назві, авторі й жанрі та показує, де був збіг
+        static void SearchAnyField(int[] ids, string[] titles, string[] authors, int[] years,
+                                  int[] genreCodes, int[] copies, bool[] issued, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            string query = ReadText("Запит", 30);
+            int mode = ReadInt("Режим (1 — будь-де в рядку, 2 — з початку значення)", 1, 2);
+            int found = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                string where = "";
+
+                if (Matches(titles[i], query, mode))
+                {
+                    where = AddField(where, "назва");
+                }
+                if (Matches(authors[i], query, mode))
+                {
+                    where = AddField(where, "автор");
+                }
+                if (Matches(GenreName(genreCodes[i]), query, mode))
+                {
+                    where = AddField(where, "жанр");
+                }
+
+                if (where.Length > 0)
+                {
+                    if (found == 0)
+                    {
+                        Console.WriteLine();
+                        PrintBookHeader("  Збіг у");
+                    }
+
+                    Console.WriteLine(BookRowText(ids, titles, authors, years, genreCodes, copies, issued, i) + "  " + where);
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine($"\nЗнайдено записів: {found}.");
+            }
+        }
+        
         // Шукає книгу за інвентарним номером. Повертає індекс або -1, якщо такої немає.
         static int FindIndexById(int[] ids, int count, int id)
         {
@@ -619,6 +709,7 @@ namespace Library
 
             Console.WriteLine($"Книгу №{id} змінено.");
         }
+        
         // Видаляє книгу за номером. Усе, що стоїть після видаленої, зсувається на одну
         // позицію вліво в усіх сімох масивах в одному циклі. 
         static void DeleteBook(int[] ids, string[] titles, string[] authors, int[] years,
@@ -731,6 +822,7 @@ namespace Library
             Console.WriteLine($"Найменше примірників: {minCopies} (книга №{minId}).");
             Console.WriteLine($"Середня кількість примірників: {average:F2}.");
         }
+        
         // Підменю довідника жанрів
         static void GenreMenu()
         {
@@ -829,6 +921,7 @@ namespace Library
 
             Console.WriteLine($"Додано готових жанрів: {demoNames.Length}.");
         }
+        
         // Шукає жанр за кодом. Повертає позицію в довіднику або -1, якщо такого немає.
         static int GenreIndex(int id)
         {
@@ -893,6 +986,7 @@ namespace Library
                 Console.WriteLine($"Жанр «{catNames[index]}» знову активний.");
             }
         }
+        
         // Скільки жанрів зараз активні
         static int CountActiveGenres()
         {
@@ -974,6 +1068,7 @@ namespace Library
                 return code;
             }
         }
+        
         // Підменю пункту 6: зведена таблиця або підсумки
         static void SummaryMenu(int[] ids, int[] years, int[] genreCodes,
                                int[] copies, bool[] issued, int count)
