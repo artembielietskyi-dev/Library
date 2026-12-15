@@ -30,6 +30,7 @@ namespace Library
         static bool[] userActive = new bool[UserCapacity];
         static int userCount = 0;
         static int nextUserId = 1;
+        static int currentUser = -1;  // індекс того, хто зараз у системі
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -37,7 +38,7 @@ namespace Library
             
             EnsureFirstAdmin();
 
-            int currentUser = ShowLoginScreen();
+            currentUser = ShowLoginScreen();
             if (currentUser == -1)
             {
                 return;
@@ -112,6 +113,10 @@ namespace Library
                         RunCharStats();
                         Pause();
                         break;
+                    case "13":
+                        ChangePassword();
+                        Pause();
+                        break;
                     case "0":
                         running = false;
                         break;
@@ -125,22 +130,29 @@ namespace Library
             Console.WriteLine("До побачення.");
         }
 
-        // Виводить головне меню
+        // Виводить головне меню. Пункти адміністратора видно лише йому,
+        // але справжній захист — у самих методах (DenyIfNotAdmin), а не тут.
         static void ShowMenu()
         {
-            Console.WriteLine("=== Бібліотека ===");
+            Console.WriteLine($"=== Бібліотека ({fullNames[currentUser]}, {roles[currentUser]}) ===");
             Console.WriteLine("1 — показати всі книги");
-            Console.WriteLine("2 — додати книгу");
             Console.WriteLine("3 — знайти");
-            Console.WriteLine("4 — змінити");
-            Console.WriteLine("5 — видалити");
             Console.WriteLine("6 — зведена таблиця");
-            Console.WriteLine("7 — зберегти у файл");
-            Console.WriteLine("8 — завантажити з файлу");
-            Console.WriteLine("9 — експорт у CSV");
-            Console.WriteLine("10 — заповнити готовими записами");
-            Console.WriteLine("11 — довідник жанрів");
             Console.WriteLine("12 — дослід кодів символів");
+            Console.WriteLine("13 — змінити пароль");
+
+            if (IsAdmin())
+            {
+                Console.WriteLine("2 — додати книгу");
+                Console.WriteLine("4 — змінити");
+                Console.WriteLine("5 — видалити");
+                Console.WriteLine("7 — зберегти у файл");
+                Console.WriteLine("8 — завантажити з файлу");
+                Console.WriteLine("9 — експорт у CSV");
+                Console.WriteLine("10 — заповнити готовими записами");
+                Console.WriteLine("11 — довідник жанрів");
+            }
+
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -307,6 +319,8 @@ namespace Library
                            int[] genreCodes, int[] copies, bool[] issued,
                            ref int count, ref int nextId, int capacity)
         {
+            if (DenyIfNotAdmin()) return;
+
             if (count == capacity)
             {
                 Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
@@ -717,6 +731,8 @@ namespace Library
         static void EditBook(int[] ids, string[] titles, string[] authors, int[] years,
                             int[] genreCodes, int[] copies, bool[] issued, int count)
         {
+            if (DenyIfNotAdmin()) return;
+
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -756,6 +772,8 @@ namespace Library
         static void DeleteBook(int[] ids, string[] titles, string[] authors, int[] years,
                               int[] genreCodes, int[] copies, bool[] issued, ref int count)
         {
+            if (DenyIfNotAdmin()) return;
+
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -913,6 +931,8 @@ namespace Library
         // Додає жанр у довідник. Назва має бути унікальною без урахування регістру.
         static void AddGenre()
         {
+            if (DenyIfNotAdmin()) return;
+
             if (catCount == CatCapacity)
             {
                 Console.WriteLine("Довідник заповнений.");
@@ -995,6 +1015,8 @@ namespace Library
         // щоб старі книги не втратили назву.
         static void ToggleGenre()
         {
+            if (DenyIfNotAdmin()) return;
+
             if (catCount == 0)
             {
                 Console.WriteLine("Довідник порожній.");
@@ -1426,6 +1448,56 @@ namespace Library
                 }
                 Pause();
             }
+        }
+
+        // Чи має той, хто увійшов, права адміністратора
+        static bool IsAdmin()
+        {
+            return roles[currentUser] == "адміністратор";
+        }
+
+        // Перевіряє права адміністратора перед дією. Повертає true, якщо прав нема
+        // (тоді дію виконувати не можна), і сама виводить повідомлення.
+        static bool DenyIfNotAdmin()
+        {
+            if (IsAdmin())
+            {
+                return false;
+            }
+
+            Console.WriteLine("Ця дія доступна лише адміністратору.");
+            return true;
+        }
+
+        // Змінює пароль того, хто увійшов: перевіряє поточний, двічі питає новий
+        static void ChangePassword()
+        {
+            string current = ReadPassword("Поточний пароль: ");
+
+            if (PasswordHash(current) != hashes[currentUser])
+            {
+                Console.WriteLine("Поточний пароль уведено неправильно.");
+                return;
+            }
+
+            string newPassword = ReadPassword("Новий пароль: ");
+
+            if (newPassword.Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий.");
+                return;
+            }
+
+            string repeat = ReadPassword("Повторіть новий пароль: ");
+
+            if (newPassword != repeat)
+            {
+                Console.WriteLine("Паролі не збіглися.");
+                return;
+            }
+
+            hashes[currentUser] = PasswordHash(newPassword);
+            Console.WriteLine("Пароль змінено.");
         }
     }
 }
