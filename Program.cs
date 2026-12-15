@@ -36,7 +36,13 @@ namespace Library
             Console.InputEncoding = Encoding.UTF8;
             
             EnsureFirstAdmin();
-            
+
+            int currentUser = ShowLoginScreen();
+            if (currentUser == -1)
+            {
+                return;
+            }
+
             // Сховище книг: по масиву на кожне поле, усі однакової довжини.
             // Книга номер i — це значення з індексом i в кожному масиві.
             const int capacity = 100;
@@ -187,6 +193,23 @@ namespace Library
                     Console.WriteLine($"Помилка: не більше {maxLength} символів.");
                     continue;
                 }
+                return text;
+            }
+        }
+
+        // Те саме, але з перевіркою мінімальної довжини
+        static string ReadText(string prompt, int minLength, int maxLength)
+        {
+            while (true)
+            {
+                string text = ReadText(prompt, maxLength);
+
+                if (text.Length < minLength)
+                {
+                    Console.WriteLine($"Треба щонайменше {minLength} символи.");
+                    continue;
+                }
+
                 return text;
             }
         }
@@ -1275,6 +1298,134 @@ namespace Library
             string text = ReadText("Текст для дослідження", 60);
             Console.WriteLine();
             CharStats(text);
+        }
+
+        // Приховує введені символи зірочками, Backspace стирає останню
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string password = "";
+
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password;
+                }
+
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password = password.Substring(0, password.Length - 1);
+                        Console.Write("\b \b");
+                    }
+                    continue;
+                }
+
+                password += key.KeyChar;
+                Console.Write("*");
+            }
+        }
+
+        // Реєструє нового користувача; роль завжди "користувач"
+        static bool Register()
+        {
+            if (userCount == UserCapacity)
+            {
+                Console.WriteLine("Більше користувачів додати не можна.");
+                return false;
+            }
+
+            string login = ReadText("Логін", 3, 20);
+
+            for (int i = 0; i < userCount; i++)
+            {
+                if (logins[i].ToLower() == login.ToLower())
+                {
+                    Console.WriteLine("Такий логін уже зайнятий.");
+                    return false;
+                }
+            }
+
+            string password = ReadPassword("Пароль: ");
+
+            if (password.Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий.");
+                return false;
+            }
+
+            string fullName = ReadText("Прізвище та ім'я", 2, 40);
+
+            userIds[userCount] = nextUserId;
+            logins[userCount] = login;
+            hashes[userCount] = PasswordHash(password);
+            fullNames[userCount] = fullName;
+            roles[userCount] = "користувач";
+            userActive[userCount] = true;
+
+            userCount++;
+            nextUserId++;
+
+            Console.WriteLine($"Користувача {login} створено.");
+            return true;
+        }
+
+        // Повертає індекс користувача, що увійшов, або -1
+        static int Login()
+        {
+            string login = ReadText("Логін", 1, 20);
+            string password = ReadPassword("Пароль: ");
+            int hash = PasswordHash(password);
+
+            for (int i = 0; i < userCount; i++)
+            {
+                if (logins[i].ToLower() == login.ToLower() && hashes[i] == hash && userActive[i])
+                {
+                    Console.WriteLine($"Вхід виконано. Вітаємо, {fullNames[i]}!");
+                    return i;
+                }
+            }
+
+            // Одне повідомлення на обидві помилки, щоб не видавати, які логіни існують
+            Console.WriteLine("Неправильний логін або пароль.");
+            return -1;
+        }
+
+        // Екран входу: доки не увійдуть, у головне меню не потрапити
+        static int ShowLoginScreen()
+        {
+            while (true)
+            {
+                Console.WriteLine("=== Бібліотека: вхід ===");
+                Console.WriteLine("1 — увійти");
+                Console.WriteLine("2 — зареєструватися");
+                Console.WriteLine("0 — вийти");
+                int choice = ReadInt("Ваш вибір", 0, 2);
+                Console.WriteLine();
+
+                if (choice == 0)
+                {
+                    return -1;
+                }
+                if (choice == 2)
+                {
+                    Register();
+                    Pause();
+                    continue;
+                }
+
+                int index = Login();
+                if (index != -1)
+                {
+                    return index;
+                }
+                Pause();
+            }
         }
     }
 }
