@@ -3,6 +3,7 @@
 
 using System;
 using System.Text;
+using System.IO;
 
 namespace Library
 {
@@ -38,12 +39,6 @@ namespace Library
             
             EnsureFirstAdmin();
 
-            currentUser = ShowLoginScreen();
-            if (currentUser == -1)
-            {
-                return;
-            }
-
             // Сховище книг: по масиву на кожне поле, усі однакової довжини.
             // Книга номер i — це значення з індексом i в кожному масиві.
             const int capacity = 100;
@@ -58,6 +53,16 @@ namespace Library
 
             int count = 0;   // скільки комірок зайнято
             int nextId = 1;  // наступний інвентарний номер
+            
+            LoadBooks(ids, titles, authors, years, genreCodes, copies, issued,
+                      ref count, ref nextId, capacity);
+
+            currentUser = ShowLoginScreen();
+            if (currentUser == -1)
+            {
+                return;
+            }
+
             bool running = true;
 
             while (running)
@@ -68,8 +73,6 @@ namespace Library
 
                 switch (choice)
                 {
-                    case "7":
-                    case "8":
                     case "9":
                         Console.WriteLine("Поки не зроблено.");
                         Pause();
@@ -97,6 +100,15 @@ namespace Library
                         break;
                     case "6":
                         SummaryMenu(ids, years, genreCodes, copies, issued, count);
+                        Pause();
+                        break;
+                    case "7":
+                        SaveBooks(ids, titles, authors, years, genreCodes, copies, issued, count);
+                        Pause();
+                        break;
+                    case "8":
+                        LoadBooks(ids, titles, authors, years, genreCodes, copies, issued,
+                                  ref count, ref nextId, capacity);
                         Pause();
                         break;
                     case "10":
@@ -1498,6 +1510,92 @@ namespace Library
 
             hashes[currentUser] = PasswordHash(newPassword);
             Console.WriteLine("Пароль змінено.");
+        }
+
+        // Складає повний шлях до файлу в робочій папці програми
+        static string PathTo(string name)
+        {
+            return Path.Combine(AppContext.BaseDirectory, name);
+        }
+
+        // Записує один рядок книги: поля розділені крапкою з комою
+        static string BookToLine(int[] ids, string[] titles, string[] authors, int[] years,
+                                int[] genreCodes, int[] copies, bool[] issued, int i)
+        {
+            return ids[i] + ";" + titles[i] + ";" + authors[i] + ";" + years[i] + ";"
+                 + genreCodes[i] + ";" + copies[i] + ";" + issued[i];
+        }
+
+        // Зберігає всі книги у файл books.txt, один рядок на книгу
+        static void SaveBooks(int[] ids, string[] titles, string[] authors, int[] years,
+                             int[] genreCodes, int[] copies, bool[] issued, int count)
+        {
+            if (DenyIfNotAdmin()) return;
+
+            string path = PathTo("books.txt");
+            string[] lines = new string[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                lines[i] = BookToLine(ids, titles, authors, years, genreCodes, copies, issued, i);
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено книг: {count}. Файл: {path}");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти: {e.Message}");
+            }
+        }
+
+        // Завантажує книги з books.txt. Якщо файлу немає, лишає сховище порожнім.
+        static void LoadBooks(int[] ids, string[] titles, string[] authors, int[] years,
+                             int[] genreCodes, int[] copies, bool[] issued,
+                             ref int count, ref int nextId, int capacity)
+        {
+            string path = PathTo("books.txt");
+
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл книг не знайдено, починаємо з порожнього сховища.");
+                return;
+            }
+
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            count = 0;
+            int maxId = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (count == capacity) break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 7) continue; // битий рядок — пропускаємо
+
+                if (!int.TryParse(parts[0], out int id)) continue;
+                if (!int.TryParse(parts[3], out int year)) continue;
+                if (!int.TryParse(parts[4], out int genre)) continue;
+                if (!int.TryParse(parts[5], out int copyCount)) continue;
+                if (!bool.TryParse(parts[6], out bool isIssued)) continue;
+
+                ids[count] = id;
+                titles[count] = parts[1];
+                authors[count] = parts[2];
+                years[count] = year;
+                genreCodes[count] = genre;
+                copies[count] = copyCount;
+                issued[count] = isIssued;
+
+                if (id > maxId) maxId = id;
+                count++;
+            }
+
+            nextId = maxId + 1;
+            Console.WriteLine($"Завантажено книг: {count}.");
         }
     }
 }
