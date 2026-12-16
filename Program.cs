@@ -4,6 +4,7 @@
 using System;
 using System.Text;
 using System.IO;
+using System.Globalization;
 
 namespace Library
 {
@@ -20,6 +21,7 @@ namespace Library
         // Стовпці зведеної таблиці: періоди видання книги
         const int PeriodCount = 4;
         static string[] periodNames = { "до 1900", "1900–1949", "1950–1999", "2000+" };
+        const string Separator = ";"; // кома в українському Excel — десятковий роздільник
 
         // Користувачі: третя сутність застосунку
         const int UserCapacity = 20;
@@ -74,10 +76,6 @@ namespace Library
 
                 switch (choice)
                 {
-                    case "9":
-                        Console.WriteLine("Поки не зроблено.");
-                        Pause();
-                        break;
                     case "1":
                         PrintBooks(ids, titles, authors, years, genreCodes, copies, issued, count);
                         Pause();
@@ -112,6 +110,8 @@ namespace Library
                                 ref count, ref nextId, capacity);
                         Pause();
                         break;
+                    case "9":
+                        ExportCsv(ids, titles, authors, years, genreCodes, copies, issued, count);
                         Pause();
                         break;
                     case "10":
@@ -1536,6 +1536,22 @@ namespace Library
             return Path.Combine(AppContext.BaseDirectory, name);
         }
 
+        // Огортає значення в лапки, якщо в ньому є роздільник, лапки або перенесення рядка.
+        // Подвоює внутрішні лапки, і лише потім огортає — у зворотному порядку результат зіпсується.
+        static string Escape(string value)
+        {
+            if (value == null) return "";
+
+            bool needQuotes = value.Contains(Separator)
+                           || value.Contains(",")
+                           || value.Contains("\"")
+                           || value.Contains("\n");
+
+            if (!needQuotes) return value;
+
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
         // Записує один рядок книги: поля розділені крапкою з комою
         static string BookToLine(int[] ids, string[] titles, string[] authors, int[] years,
                                 int[] genreCodes, int[] copies, bool[] issued, int i)
@@ -1764,6 +1780,44 @@ namespace Library
             LoadBooks(ids, titles, authors, years, genreCodes, copies, issued,
                       ref count, ref nextId, capacity);
             LoadUsers();
+        }
+
+        // Вивантажує книги в CSV: заголовок, явний формат дати тут не потрібен
+        // (у книги немає дати), дробових чисел теж немає — усі поля цілі або текстові.
+        static void ExportCsv(int[] ids, string[] titles, string[] authors, int[] years,
+                             int[] genreCodes, int[] copies, bool[] issued, int count)
+        {
+            if (DenyIfNotAdmin()) return;
+
+            string path = PathTo("books.csv");
+            string[] lines = new string[count + 1];
+
+            lines[0] = string.Join(Separator,
+                "Номер", "Назва", "Автор", "Рік", "Жанр", "Примірники", "Видана");
+
+            for (int i = 0; i < count; i++)
+            {
+                lines[i + 1] = string.Join(Separator,
+                    ids[i].ToString(),
+                    Escape(titles[i]),
+                    Escape(authors[i]),
+                    years[i].ToString(),
+                    genreCodes[i].ToString(),
+                    copies[i].ToString(),
+                    issued[i].ToString());
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Вивантажено записів: {count}");
+                Console.WriteLine($"Файл: {path}");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося записати: {e.Message}");
+                Console.WriteLine("Можливо, файл відкритий в Excel.");
+            }
         }
     }
 }
