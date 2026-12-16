@@ -54,8 +54,8 @@ namespace Library
             int count = 0;   // скільки комірок зайнято
             int nextId = 1;  // наступний інвентарний номер
             
-            LoadBooks(ids, titles, authors, years, genreCodes, copies, issued,
-                      ref count, ref nextId, capacity);
+            LoadAll(ids, titles, authors, years, genreCodes, copies, issued,
+                    ref count, ref nextId, capacity);
 
             currentUser = ShowLoginScreen();
             if (currentUser == -1)
@@ -103,12 +103,14 @@ namespace Library
                         Pause();
                         break;
                     case "7":
-                        SaveBooks(ids, titles, authors, years, genreCodes, copies, issued, count);
+                        SaveAll(ids, titles, authors, years, genreCodes, copies, issued, count);
                         Pause();
                         break;
                     case "8":
-                        LoadBooks(ids, titles, authors, years, genreCodes, copies, issued,
-                                  ref count, ref nextId, capacity);
+                        LoadAll(ids, titles, authors, years, genreCodes, copies, issued,
+                                ref count, ref nextId, capacity);
+                        Pause();
+                        break;
                         Pause();
                         break;
                     case "10":
@@ -1596,6 +1598,155 @@ namespace Library
 
             nextId = maxId + 1;
             Console.WriteLine($"Завантажено книг: {count}.");
+        }
+
+        // Зберігає довідник жанрів у файл genres.txt
+        static void SaveGenres()
+        {
+            string path = PathTo("genres.txt");
+            string[] lines = new string[catCount];
+
+            for (int i = 0; i < catCount; i++)
+            {
+                lines[i] = catIds[i] + ";" + catNames[i] + ";" + catActive[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено жанрів: {catCount}.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти жанри: {e.Message}");
+            }
+        }
+
+        // Завантажує довідник жанрів із genres.txt
+        static void LoadGenres()
+        {
+            string path = PathTo("genres.txt");
+
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл жанрів не знайдено, довідник порожній.");
+                return;
+            }
+
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            catCount = 0;
+            int maxId = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (catCount == CatCapacity) break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 3) continue;
+
+                if (!int.TryParse(parts[0], out int id)) continue;
+                if (!bool.TryParse(parts[2], out bool active)) continue;
+
+                catIds[catCount] = id;
+                catNames[catCount] = parts[1];
+                catActive[catCount] = active;
+
+                if (id > maxId) maxId = id;
+                catCount++;
+            }
+
+            nextCatId = maxId + 1;
+            Console.WriteLine($"Завантажено жанрів: {catCount}.");
+        }
+
+        // Зберігає користувачів у файл users.txt. Пароль не зберігається —
+        // тільки його числовий відбиток.
+        static void SaveUsers()
+        {
+            string path = PathTo("users.txt");
+            string[] lines = new string[userCount];
+
+            for (int i = 0; i < userCount; i++)
+            {
+                lines[i] = userIds[i] + ";" + logins[i] + ";" + hashes[i] + ";"
+                         + fullNames[i] + ";" + roles[i] + ";" + userActive[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено користувачів: {userCount}.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти користувачів: {e.Message}");
+            }
+        }
+
+        // Завантажує користувачів із users.txt
+        static void LoadUsers()
+        {
+            string path = PathTo("users.txt");
+
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл користувачів не знайдено.");
+                return;
+            }
+
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            userCount = 0;
+            int maxId = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (userCount == UserCapacity) break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 6) continue;
+
+                if (!int.TryParse(parts[0], out int id)) continue;
+                if (!int.TryParse(parts[2], out int hash)) continue;
+                if (!bool.TryParse(parts[5], out bool active)) continue;
+
+                userIds[userCount] = id;
+                logins[userCount] = parts[1];
+                hashes[userCount] = hash;
+                fullNames[userCount] = parts[3];
+                roles[userCount] = parts[4];
+                userActive[userCount] = active;
+
+                if (id > maxId) maxId = id;
+                userCount++;
+            }
+
+            nextUserId = maxId + 1;
+            Console.WriteLine($"Завантажено користувачів: {userCount}.");
+        }
+
+        // Зберігає всі три сутності одним пунктом меню
+        static void SaveAll(int[] ids, string[] titles, string[] authors, int[] years,
+                           int[] genreCodes, int[] copies, bool[] issued, int count)
+        {
+            if (DenyIfNotAdmin()) return;
+
+            SaveGenres();
+            SaveBooks(ids, titles, authors, years, genreCodes, copies, issued, count);
+            SaveUsers();
+        }
+
+        // Завантажує всі три сутності в правильному порядку:
+        // спершу довідник, потім книги (бо книги посилаються на жанри), потім користувачі
+        static void LoadAll(int[] ids, string[] titles, string[] authors, int[] years,
+                           int[] genreCodes, int[] copies, bool[] issued,
+                           ref int count, ref int nextId, int capacity)
+        {
+            LoadGenres();
+            LoadBooks(ids, titles, authors, years, genreCodes, copies, issued,
+                      ref count, ref nextId, capacity);
+            LoadUsers();
         }
     }
 }
