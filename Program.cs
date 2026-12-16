@@ -17,7 +17,7 @@ namespace Library
         static bool[] catActive = new bool[CatCapacity];    // чи активний
         static int catCount = 0;   // скільки позицій у довіднику
         static int nextCatId = 1;  // наступний код
-        
+
         // Стовпці зведеної таблиці: періоди видання книги
         const int PeriodCount = 4;
         static string[] periodNames = { "до 1900", "1900–1949", "1950–1999", "2000+" };
@@ -39,7 +39,7 @@ namespace Library
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
-            
+
             EnsureFirstAdmin();
 
             // Сховище книг: по масиву на кожне поле, усі однакової довжини.
@@ -56,7 +56,7 @@ namespace Library
 
             int count = 0;   // скільки комірок зайнято
             int nextId = 1;  // наступний інвентарний номер
-            
+
             LoadAll(ids, titles, authors, years, genreCodes, copies, issued,
                     ref count, ref nextId, capacity);
 
@@ -132,7 +132,7 @@ namespace Library
                         ChangePassword();
                         Pause();
                         break;
-                                        case "14":
+                    case "14":
                         ImportCsv(ids, titles, authors, years, genreCodes, copies, issued,
                                   ref count, ref nextId, capacity);
                         Pause();
@@ -214,7 +214,7 @@ namespace Library
                 return value;
             }
         }
-        
+
         // Питає непорожній текст не довший за maxLength, доки не отримає прийнятний
         static string ReadText(string prompt, int maxLength)
         {
@@ -267,7 +267,7 @@ namespace Library
                 Console.WriteLine("Помилка: введіть «так» або «ні».");
             }
         }
-        
+
         // Прибирає пробіли по краях і стискає подвійні пробіли всередині
         static string Normalize(string input)
         {
@@ -341,7 +341,7 @@ namespace Library
                 Console.WriteLine($"Помилка: допустимі лише {allowed}, щонайменше дві літери.");
             }
         }
-        
+
         // Додає книгу: спершу збирає поля в змінні, потім пише їх у масиви
         static void AddBook(int[] ids, string[] titles, string[] authors, int[] years,
                            int[] genreCodes, int[] copies, bool[] issued,
@@ -382,7 +382,7 @@ namespace Library
             hasUnsavedChanges = true;
             Console.WriteLine($"Додано книгу №{ids[count - 1]}.");
         }
-        
+
         // Обрізає довге значення з «…», коротке доповнює пробілами до потрібної ширини
         static string Fit(string value, int width)
         {
@@ -433,7 +433,7 @@ namespace Library
             Console.WriteLine($"\nЗаписів: {count}.");
             Console.WriteLine($"Виданих зараз: {CountIssued(issued, count)}.");
         }
-        
+
         // Додає в кінець сховища кілька готових книг для перевірки
         static void FillDemoBooks(int[] ids, string[] titles, string[] authors, int[] years,
                                  int[] genreCodes, int[] copies, bool[] issued,
@@ -470,7 +470,7 @@ namespace Library
 
             Console.WriteLine($"Додано готових записів: {demoTitles.Length}. Записів у списку: {count}.");
         }
-        
+
         // Рахує, скільки книг зараз видано. Нічого не виводить, а повертає число.
         // Якщо сховище порожнє (count = 0), цикл не виконується і результат 0.
         static int CountIssued(bool[] issued, int count)
@@ -598,7 +598,7 @@ namespace Library
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
             }
         }
-        
+
         // Чи збігається значення із запитом без урахування регістру.
         // mode 1 — будь-де в рядку, mode 2 — лише з початку значення
         static bool Matches(string value, string query, int mode)
@@ -672,7 +672,7 @@ namespace Library
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
             }
         }
-        
+
         // Шукає книгу за інвентарним номером. Повертає індекс або -1, якщо такої немає.
         static int FindIndexById(int[] ids, int count, int id)
         {
@@ -796,7 +796,7 @@ namespace Library
             hasUnsavedChanges = true;
             Console.WriteLine($"Книгу №{id} змінено.");
         }
-        
+
         // Видаляє книгу за номером. Усе, що стоїть після видаленої, зсувається на одну
         // позицію вліво в усіх сімох масивах в одному циклі. 
         static void DeleteBook(int[] ids, string[] titles, string[] authors, int[] years,
@@ -912,7 +912,7 @@ namespace Library
             Console.WriteLine($"Найменше примірників: {minCopies} (книга №{minId}).");
             Console.WriteLine($"Середня кількість примірників: {average:F2}.");
         }
-        
+
         // Підменю довідника жанрів
         static void GenreMenu()
         {
@@ -1014,7 +1014,7 @@ namespace Library
 
             Console.WriteLine($"Додано готових жанрів: {demoNames.Length}.");
         }
-        
+
         // Шукає жанр за кодом. Повертає позицію в довіднику або -1, якщо такого немає.
         static int GenreIndex(int id)
         {
@@ -1083,7 +1083,7 @@ namespace Library
                 Console.WriteLine($"Жанр «{catNames[index]}» знову активний.");
             }
         }
-        
+
         // Скільки жанрів зараз активні
         static int CountActiveGenres()
         {
@@ -1165,7 +1165,7 @@ namespace Library
                 return code;
             }
         }
-        
+
         // Підменю пункту 6: зведена таблиця або підсумки
         static void SummaryMenu(int[] ids, int[] years, int[] genreCodes,
                                int[] copies, bool[] issued, int count)
@@ -1297,7 +1297,7 @@ namespace Library
             Console.WriteLine();
             PrintGrid(grid);
         }
-        
+
         // Рахує число-відбиток пароля. Сам пароль ніде не зберігається.
         static int PasswordHash(string password)
         {
