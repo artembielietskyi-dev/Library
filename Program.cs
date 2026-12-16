@@ -132,6 +132,11 @@ namespace Library
                         ChangePassword();
                         Pause();
                         break;
+                                        case "14":
+                        ImportCsv(ids, titles, authors, years, genreCodes, copies, issued,
+                                  ref count, ref nextId, capacity);
+                        Pause();
+                        break;
                     case "0":
                         if (hasUnsavedChanges)
                         {
@@ -173,6 +178,7 @@ namespace Library
                 Console.WriteLine("9 — експорт у CSV");
                 Console.WriteLine("10 — заповнити готовими записами");
                 Console.WriteLine("11 — довідник жанрів");
+                Console.WriteLine("14 — імпорт із CSV");
             }
 
             Console.WriteLine("0 — вихід");
@@ -1816,6 +1822,184 @@ namespace Library
             catch (IOException e)
             {
                 Console.WriteLine($"Не вдалося записати: {e.Message}");
+                Console.WriteLine("Можливо, файл відкритий в Excel.");
+            }
+        }
+
+        // Розбирає один рядок CSV книги. Повертає порожній рядок, якщо запис коректний,
+        // інакше — причину відхилення.
+        static string ParseCsvBookLine(string line, out int id, out string title, out string author,
+                                      out int year, out int genre, out int copyCount, out bool isIssued)
+        {
+            id = 0; title = ""; author = ""; year = 0; genre = 0; copyCount = 0; isIssued = false;
+
+            string[] parts = SplitCsvLine(line);
+
+            if (parts.Length != 7)
+            {
+                return $"очікувалося 7 полів, отримано {parts.Length}";
+            }
+            if (!int.TryParse(parts[0], out id))
+            {
+                return $"«{parts[0]}» — номер не число";
+            }
+            if (!int.TryParse(parts[3], out year))
+            {
+                return $"«{parts[3]}» — рік не число";
+            }
+            if (!int.TryParse(parts[4], out genre))
+            {
+                return $"«{parts[4]}» — код жанру не число";
+            }
+            if (!int.TryParse(parts[5], out copyCount))
+            {
+                return $"«{parts[5]}» — кількість примірників не число";
+            }
+            if (!bool.TryParse(parts[6], out isIssued))
+            {
+                return $"«{parts[6]}» — ознака виданості не True/False";
+            }
+
+            title = parts[1];
+            author = parts[2];
+            return "";
+        }
+
+        // Розбиває рядок CSV на поля, враховуючи лапки: роздільник усередині лапок
+        // не вважається межею поля, а подвоєні лапки перетворюються на одну.
+        static string[] SplitCsvLine(string line)
+        {
+            string[] fields = new string[20];
+            int count = 0;
+            string current = "";
+            bool inQuotes = false;
+            int i = 0;
+
+            while (i < line.Length)
+            {
+                char c = line[i];
+
+                if (inQuotes)
+                {
+                    if (c == '"' && i + 1 < line.Length && line[i + 1] == '"')
+                    {
+                        current += '"';
+                        i += 2;
+                        continue;
+                    }
+                    if (c == '"')
+                    {
+                        inQuotes = false;
+                        i++;
+                        continue;
+                    }
+                    current += c;
+                    i++;
+                }
+                else
+                {
+                    if (c == '"')
+                    {
+                        inQuotes = true;
+                        i++;
+                        continue;
+                    }
+                    if (line[i] == Separator[0])
+                    {
+                        fields[count] = current;
+                        count++;
+                        current = "";
+                        i++;
+                        continue;
+                    }
+                    current += c;
+                    i++;
+                }
+            }
+
+            fields[count] = current;
+            count++;
+
+            string[] result = new string[count];
+            for (int k = 0; k < count; k++) result[k] = fields[k];
+            return result;
+        }
+
+        // Імпортує книги з books.csv. Перший рядок (заголовок) пропускається.
+        // Биті рядки відхиляються з причиною, наприкінці — звіт про результат.
+        static void ImportCsv(int[] ids, string[] titles, string[] authors, int[] years,
+                             int[] genreCodes, int[] copies, bool[] issued,
+                             ref int count, ref int nextId, int capacity)
+        {
+            if (DenyIfNotAdmin()) return;
+
+            string path = PathTo("books.csv");
+
+            try
+            {
+                if (!File.Exists(path))
+                {
+                    throw new FileNotFoundException();
+                }
+
+                string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+                count = 0;
+                int maxId = 0;
+                int accepted = 0;
+                int rejected = 0;
+                int overflow = 0;
+
+                for (int i = 1; i < lines.Length; i++) // з 1, бо 0 — заголовок
+                {
+                    if (lines[i].Trim().Length == 0) continue;
+
+                    string reason = ParseCsvBookLine(lines[i], out int id, out string title,
+                        out string author, out int year, out int genre, out int copyCount, out bool isIssued);
+
+                    if (reason.Length > 0)
+                    {
+                        Console.WriteLine($"Рядок {i + 1}: {reason}");
+                        rejected++;
+                        continue;
+                    }
+
+                    if (count == capacity)
+                    {
+                        overflow++;
+                        continue;
+                    }
+
+                    ids[count] = id;
+                    titles[count] = title;
+                    authors[count] = author;
+                    years[count] = year;
+                    genreCodes[count] = genre;
+                    copies[count] = copyCount;
+                    issued[count] = isIssued;
+
+                    if (id > maxId) maxId = id;
+                    count++;
+                    accepted++;
+                }
+
+                nextId = maxId + 1;
+                Console.WriteLine($"\nПрийнято: {accepted}, відхилено: {rejected}.");
+                if (overflow > 0)
+                {
+                    Console.WriteLine($"Не влізло в сховище: {overflow} записів.");
+                }
+            }
+            catch (FileNotFoundException)
+            {
+                Console.WriteLine("Файл не знайдено.");
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Папку не знайдено.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося прочитати файл: {e.Message}");
                 Console.WriteLine("Можливо, файл відкритий в Excel.");
             }
         }
