@@ -32,6 +32,7 @@ namespace Library
         static int userCount = 0;
         static int nextUserId = 1;
         static int currentUser = -1;  // індекс того, хто зараз у системі
+        static bool hasUnsavedChanges = false;  // чи є зміни, яких немає у файлах
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -132,6 +133,13 @@ namespace Library
                         Pause();
                         break;
                     case "0":
+                        if (hasUnsavedChanges)
+                        {
+                            if (ReadYesNo("Є незбережені зміни. Зберегти перед виходом"))
+                            {
+                                SaveAll(ids, titles, authors, years, genreCodes, copies, issued, count);
+                            }
+                        }
                         running = false;
                         break;
                     default:
@@ -365,6 +373,7 @@ namespace Library
             count++;
             nextId++;
 
+            hasUnsavedChanges = true;
             Console.WriteLine($"Додано книгу №{ids[count - 1]}.");
         }
         
@@ -778,6 +787,7 @@ namespace Library
             copies[index] = amount;
             issued[index] = isIssued;
 
+            hasUnsavedChanges = true;
             Console.WriteLine($"Книгу №{id} змінено.");
         }
         
@@ -823,6 +833,7 @@ namespace Library
 
             count--;
 
+            hasUnsavedChanges = true;
             Console.WriteLine($"Книгу №{id} видалено. Лишилося записів: {count}.");
         }
         // Один прохід по масивах: рахує всі підсумки й віддає їх через out.
@@ -970,6 +981,7 @@ namespace Library
             catCount++;
             nextCatId++;
 
+            hasUnsavedChanges = true;
             Console.WriteLine($"Додано жанр №{catIds[catCount - 1]}: {name}.");
         }
 
@@ -1055,11 +1067,13 @@ namespace Library
                 }
 
                 catActive[index] = false;
+                hasUnsavedChanges = true;
                 Console.WriteLine($"Жанр «{catNames[index]}» вимкнено. Нові книги його не отримають.");
             }
             else
             {
                 catActive[index] = true;
+                hasUnsavedChanges = true;
                 Console.WriteLine($"Жанр «{catNames[index]}» знову активний.");
             }
         }
@@ -1407,6 +1421,7 @@ namespace Library
             userCount++;
             nextUserId++;
 
+            hasUnsavedChanges = true;
             Console.WriteLine($"Користувача {login} створено.");
             return true;
         }
@@ -1511,6 +1526,7 @@ namespace Library
             }
 
             hashes[currentUser] = PasswordHash(newPassword);
+            hasUnsavedChanges = true;
             Console.WriteLine("Пароль змінено.");
         }
 
@@ -1735,6 +1751,7 @@ namespace Library
             SaveGenres();
             SaveBooks(ids, titles, authors, years, genreCodes, copies, issued, count);
             SaveUsers();
+            hasUnsavedChanges = false;
         }
 
         // Завантажує всі три сутності в правильному порядку:
