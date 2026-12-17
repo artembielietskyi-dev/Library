@@ -133,8 +133,8 @@ namespace Library
                         Pause();
                         break;
                     case "14":
-                        ImportCsv(ids, titles, authors, years, genreCodes, copies, issued,
-                                  ref count, ref nextId, capacity);
+                        ImportMenu(ids, titles, authors, years, genreCodes, copies, issued,
+                                   ref count, ref nextId, capacity);
                         Pause();
                         break;
                     case "0":
@@ -1819,6 +1819,14 @@ namespace Library
                 Console.WriteLine($"Вивантажено записів: {count}");
                 Console.WriteLine($"Файл: {path}");
             }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Папку для збереження не знайдено.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Немає прав для запису у файл або папку.");
+            }
             catch (IOException e)
             {
                 Console.WriteLine($"Не вдалося записати: {e.Message}");
@@ -1906,6 +1914,7 @@ namespace Library
                     }
                     if (line[i] == Separator[0])
                     {
+                        if (count == fields.Length) return fields;
                         fields[count] = current;
                         count++;
                         current = "";
@@ -1917,6 +1926,7 @@ namespace Library
                 }
             }
 
+            if (count == fields.Length) return fields;
             fields[count] = current;
             count++;
 
@@ -1925,11 +1935,11 @@ namespace Library
             return result;
         }
 
-        // Імпортує книги з books.csv. Перший рядок (заголовок) пропускається.
-        // Биті рядки відхиляються з причиною, наприкінці — звіт про результат.
+        // Імпортує книги з books.csv.
+        // replace: true – спершу очищує сховище, false – додає до наявних записів.
         static void ImportCsv(int[] ids, string[] titles, string[] authors, int[] years,
-                             int[] genreCodes, int[] copies, bool[] issued,
-                             ref int count, ref int nextId, int capacity)
+            int[] genreCodes, int[] copies, bool[] issued,
+            ref int count, ref int nextId, int capacity, bool replace)
         {
             if (DenyIfNotAdmin()) return;
 
@@ -1943,18 +1953,39 @@ namespace Library
                 }
 
                 string[] lines = File.ReadAllLines(path, Encoding.UTF8);
-                count = 0;
-                int maxId = 0;
+
+                // Очищуємо сховище лише після успішного читання файлу
+                if (replace)
+                {
+                    count = 0;
+                }
+
+                int maxId = replace ? 0 : nextId - 1;
                 int accepted = 0;
                 int rejected = 0;
                 int overflow = 0;
 
-                for (int i = 1; i < lines.Length; i++) // з 1, бо 0 — заголовок
+                // Пропускаємо перший рядок лише якщо це заголовок (перше поле не число)
+                int startIndex = 0;
+                if (lines.Length > 0)
                 {
-                    if (lines[i].Trim().Length == 0) continue;
+                    string[] firstParts = SplitCsvLine(lines[0]);
+                    if (firstParts.Length == 0 || !int.TryParse(firstParts[0], out _))
+                    {
+                        startIndex = 1;
+                    }
+                }
+
+                for (int i = startIndex; i < lines.Length; i++)
+                {
+                    if (string.IsNullOrWhiteSpace(lines[i]))
+                    {
+                        continue;
+                    }
 
                     string reason = ParseCsvBookLine(lines[i], out int id, out string title,
-                        out string author, out int year, out int genre, out int copyCount, out bool isIssued);
+                        out string author, out int year, out int genre,
+                        out int copyCount, out bool isIssued);
 
                     if (reason.Length > 0)
                     {
@@ -1963,10 +1994,21 @@ namespace Library
                         continue;
                     }
 
-                    if (count == capacity)
+                    if (count >= capacity)
                     {
                         overflow++;
                         continue;
+                    }
+
+                    // При додаванні видаємо новий унікальний ID, при заміні лишаємо ID з файлу
+                    if (!replace)
+                    {
+                        maxId++;
+                        id = maxId;
+                    }
+                    else if (id > maxId)
+                    {
+                        maxId = id;
                     }
 
                     ids[count] = id;
@@ -1976,32 +2018,55 @@ namespace Library
                     genreCodes[count] = genre;
                     copies[count] = copyCount;
                     issued[count] = isIssued;
-
-                    if (id > maxId) maxId = id;
                     count++;
                     accepted++;
                 }
 
                 nextId = maxId + 1;
-                Console.WriteLine($"\nПрийнято: {accepted}, відхилено: {rejected}.");
+                if (replace || accepted > 0) hasUnsavedChanges = true;
+
+                Console.WriteLine();
+                Console.WriteLine($"Прочитано рядків: {accepted + rejected + overflow}");
+                Console.WriteLine($"Прийнято: {accepted}, відхилено: {rejected}.");
                 if (overflow > 0)
                 {
                     Console.WriteLine($"Не влізло в сховище: {overflow} записів.");
                 }
             }
+            // В ImportCsv:
             catch (FileNotFoundException)
             {
                 Console.WriteLine("Файл не знайдено.");
             }
             catch (DirectoryNotFoundException)
             {
-                Console.WriteLine("Папку не знайдено.");
+                Console.WriteLine("Папку з файлом не знайдено.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Немає прав для читання файлу.");
             }
             catch (IOException e)
             {
                 Console.WriteLine($"Не вдалося прочитати файл: {e.Message}");
                 Console.WriteLine("Можливо, файл відкритий в Excel.");
             }
+        }
+
+        // Питає режим імпорту і запускає ImportCsv
+        static void ImportMenu(int[] ids, string[] titles, string[] authors, int[] years,
+            int[] genreCodes, int[] copies, bool[] issued,
+            ref int count, ref int nextId, int capacity)
+        {
+            if (DenyIfNotAdmin()) return;
+
+            Console.WriteLine("1 — додати до наявних записів");
+            Console.WriteLine("2 — замінити всі записи");
+            int choice = ReadInt("Режим", 1, 2);
+            Console.WriteLine();
+
+            ImportCsv(ids, titles, authors, years, genreCodes, copies, issued,
+                ref count, ref nextId, capacity, choice == 2);
         }
     }
 }
